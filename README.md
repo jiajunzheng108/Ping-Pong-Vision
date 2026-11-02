@@ -1,196 +1,302 @@
-# 🏓 Ping Pong Vision
+# 🏓 Ping Pong Vision — Pattern Recognition Course Demo
 
-A real-time ping pong analysis system powered by computer vision and deep learning. The system tracks ball trajectories, segments the table, detects key points, and provides multiple visualization modes including a stunning glow trail effect.
+This repository is a demo prepared for a **Pattern Recognition course**. It is built on top of the original project:
 
-## 🎯 Demo
-## Quad View Analysis
-Multi-view analysis system showing original footage, ball tracking, table segmentation, and combined visualization.
+> **Original repository:** https://github.com/narasimhakarthik2/Ping-Pong-Vision
 
-![Demo GIF](Data/quad_gif.gif)
+The original project provides a complete real-time table tennis analysis system (ball detection, table segmentation, keypoint detection, top-down view, and trail effects). This course demo focuses on one end-to-end pipeline:
 
-## Inference
+1. Fine-tune a **COCO-pretrained YOLOv8n** on the public **OpenTTGames** table tennis dataset.
+2. Detect the ball frame by frame on a test video.
+3. Map the ball trajectory to a **top-down 2D table view**.
+4. Compare predictions with ground truth and report quantitative metrics.
+
+> This is a course demo, not the full original system. Only the ball detection model is trained here; the table segmentation and keypoint models are not retrained.
+
+---
+
+## 🎯 What This Demo Adds
+
+- A modular dataset pipeline for OpenTTGames annotations:
+  - read annotation zip directly
+  - group consecutive frames into rally segments
+  - split train/val by segment to avoid adjacent-frame leakage
+  - subsample redundant frames
+  - generate YOLO-format images, labels, `dataset.yaml`, and `split.json`
+- Fine-tuning of `yolov8n.pt` on a single test video (`test_2`)
+- A standalone demo script that:
+  - detects the ball with the fine-tuned model
+  - overlays predicted and ground-truth positions
+  - shows pixel coordinates, confidence, and running recall
+  - draws a top-down 2D trajectory and bounce/net events
+  - exports a demo video and a JSON statistics file
+
+---
+
+## 🎬 Demo (Original Project)
+
+### Inference
 Real-time ball detection, table segmentation, and trajectory analysis with top-down tactical view.
 
-![Demo GIF](Data/inference.gif)
+![Inference demo](Data/inference.gif)
 
-## Ball Trajectory Trail Effect
-Beautiful visualization of ball movement with dynamic glowing trail effect.
+### Quad View Analysis
+Multi-view visualization of original footage, ball tracking, table segmentation, and combined analysis.
 
-![Demo GIF](Data/trial-effect.gif)
+![Quad view demo](Data/quad_gif.gif)
 
-## Key Features
-- **Real-time Ball Detection & Tracking**
-  - YOLOv8-based ball detection
-  - Smooth trajectory tracking
-  - Glowing trail effect visualization
-  - 20+ FPS performance on consumer GPUs
+### Ball Trajectory Trail Effect
+Glowing trail visualization of ball movement.
 
-- **Table Analysis**
-  - Semantic segmentation for table detection
-  - Keypoint detection for corner identification
-  - Top-down view transformation
-  - Real-time bounce detection
+![Trail effect demo](Data/trial-effect.gif)
 
-- **Multi-View Analysis System**
-  - Original gameplay footage
-  - Ball tracking overlay
-  - Table segmentation view
-  - Top-down tactical analysis
-  - Combined visualization mode
+---
 
-## Architecture
-- The U-Net architecture used in this project for table segmentation
-![U-Net](Data/unet.png)
+## 📊 Results of This Demo
 
-## 🛠️ Technical Implementation
+### Ball detection (test_2, fine-tuned YOLOv8n)
 
-### High-Performance Processing
-- Multi-threaded architecture with producer-consumer pattern
-- Thread-safe queues for frame management
-- CUDA-accelerated model inference
-- Optimized memory management for real-time processing
+| Metric | Value |
+|---|---|
+| Training images | 169 |
+| Validation images | 49 |
+| Epochs | 50 |
+| Precision | 1.000 |
+| Recall | 0.998 |
+| mAP50 | 0.995 |
+| mAP50-95 | 0.831 |
 
-### Ball Tracking System
-- Custom-trained YOLOv8 model for ball detection
-- Trajectory smoothing algorithms
-- Dynamic trail effect rendering
-- Impact point detection
+### Full-video trajectory evaluation
 
-### Table Analysis
-- U-Net architecture for semantic segmentation
-- Custom keypoint detection model
-- Perspective transformation for top-down view
-- Real-time boundary tracking
+| Metric | Value |
+|---|---|
+| Processed frames | 3600 |
+| Annotated ball frames | 773 |
+| Matched (≤50 px) | 742 |
+| Recall | **95.99%** |
+| Mean center error | **1.16 px** |
+| Median center error | 0.89 px |
+| False positives on explicit negative frames | 0 |
 
-## 🚀 Getting Started
+> The validation set comes from the same video, so these numbers are optimistic and should not be read as cross-video generalization.
 
-### Prerequisites
+---
+
+## 🚀 Course Demo Pipeline
+
+### 1. Environment
+
 ```bash
-Python 3.8+
-CUDA Toolkit 11.0+
-PyTorch 1.9+
-OpenCV 4.5+
-```
-
-# 🚀 Setup Instructions
-
-## 1. Initial Setup
-```bash
-# Clone the repository
-git clone https://github.com/narasimhakarthik2/Ping-Pong-Vision.git
-cd Ping-Pong-Vision
-
-# Create and activate virtual environment (recommended)
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Windows
+venv\Scripts\activate
+# Linux / macOS
+source venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-## 2. Dataset Preparation
+The demo was developed with Python 3.10 and CPU-only PyTorch. A CUDA build is recommended for faster training.
+
+### 2. Data
+
+Place the following files under `Data/` (they are not committed because of size):
+
+```
+Data/
+├── test_2.mp4
+└── test_2.zip
+```
+
+`test_2.zip` contains:
+
+- `ball_markup.json` — ball center coordinates per frame
+- `events_markup.json` — `bounce` / `net` events
+- `segmentation_masks/` — color-coded semantic masks (red = table)
+
+### 3. Build the YOLO Dataset
+
 ```bash
-# Navigate to dataset preparation directory
 cd prepare_dataset
-
-# Download dataset and unzip annotations
-python download_dataset.py
-python unzip.py
-
-# Extract frames from videos
-python extract_all_images.py
+python build_yolo_dataset.py --frame-step 4 --val-frame-step 4
 ```
 
-## 3. Training Pipeline
+Output:
 
-### A. Ball Detection Model (YOLOv8)
+```
+dataset/test2_yolo/
+├── images/train/
+├── images/val/
+├── labels/train/
+├── labels/val/
+├── dataset.yaml
+└── split.json
+```
+
+Return to the project root before training:
+
 ```bash
-# Navigate to ball detection directory
-cd ball_detection
-
-# Prepare YOLO dataset format
-python yolo_dataset.py
-
-# Train YOLOv8 model
-python train_yolov8.py
+cd ..
 ```
-This will create a trained model in `models/best.pt`
 
-### B. Table Segmentation Model (SAM)
+### 4. Fine-tune YOLOv8n
+
+```python
+from ultralytics import YOLO
+
+model = YOLO('yolov8n.pt')
+model.train(
+    data='dataset/test2_yolo/dataset.yaml',
+    epochs=50,
+    patience=20,
+    imgsz=960,
+    batch=4,
+    device='cpu',          # use device=0 for CUDA
+    workers=0,
+    cache='ram',
+    single_cls=True,
+    mosaic=0.0,
+    close_mosaic=0,
+    scale=0.2,
+    translate=0.1,
+    fliplr=0.5,
+    lr0=0.001,
+    project='runs',
+    name='test2_finetune',
+)
+```
+
+The best checkpoint is saved to:
+
+```
+runs/.../test2_finetune/weights/best.pt
+```
+
+### 5. Run the Demo
+
 ```bash
-# Navigate to SAM directory
-cd SAM
-
-# Generate table annotations using SAM
-python annotate_table.py
-
-# Train segmentation model
-python train_seg.py
-```
-The trained segmentation model will be saved in `SAM/output/table_segmentation_model.pth`
-
-### C. Table Keypoints Model
-```bash
-# Navigate to table keypoints directory
-cd table_key_points
-
-# Create keypoint annotations
-python annotation.py
-
-# Train keypoint detection model
-python train.py
-```
-The keypoint model will be saved in `table_key_points/saved_models/best_model.pth`
-
-### Usage
-1. Run the main analysis script:
-```bash
-python inference.py
+python scripts/test2_demo.py
 ```
 
-## 📄 Available Scripts
+Outputs:
 
-- `quad_view.py`: Multi-view visualization script
-- `ball_trail_effect.py`: Trail effect implementation
+```
+Data/test2_demo.mp4
+Data/test2_demo_stats.json
+```
 
-## 🎮 Controls
-- `q`: Quit the application
-- `s`: Save current frame
-- `spacebar`: Pause/Resume
+The video shows:
 
-## 📊 Performance Metrics
-- Average FPS: 20-30 (depending on hardware)
-- Detection Accuracy: ~95%
-- Latency: <50ms
+- red box/point: YOLO prediction
+- green point: ground truth
+- yellow line: prediction error in pixels
+- top-left panel: frame, time, GT/pred coordinates, confidence, running recall
+- top-right minimap: top-down table, GT/pred trajectories, bounce/net markers
 
-## 🖥️ System Requirements
-### Minimum:
-- CUDA-capable GPU (4GB VRAM)
-- 8GB RAM
-- Intel i5 or equivalent
+---
 
-### Recommended:
-- NVIDIA GPU (8GB+ VRAM)
-- 16GB RAM
-- Intel i7 or equivalent
+## 🔍 Pretrained vs Fine-tuned
 
+| Weights | Training data | Classes | Role |
+|---|---|---|---|
+| `yolov8n.pt` | COCO (public dataset) | 80 classes (incl. `sports ball`) | Pretrained initialization |
+| `best.pt` | OpenTTGames `test_2` | 1 class (`ball`) | Fine-tuned model used for inference |
 
-## 🤝 Contributing
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
+`yolov8n.pt` is a **COCO-pretrained general detector**. It is not a table tennis model until it is fine-tuned.
+
+---
+
+## 📐 How the Top-down View Works
+
+The top-down view is obtained with a **homography** (perspective transform):
+
+1. Extract the four table corners from the red table mask in `test_2.zip`.
+2. Define a table rectangle on the minimap canvas.
+3. Compute a 3×3 homography:
+   ```python
+   H = cv2.getPerspectiveTransform(image_corners, canvas_corners)
+   ```
+4. Transform each ball center `(u, v)` to minimap coordinates:
+   ```python
+   x, y = cv2.perspectiveTransform(np.array([[[u, v]]], np.float32), H)[0][0]
+   ```
+
+**Important limitation:** this assumes the ball lies on the table plane (`Z = 0`). For an airborne ball, the transformed point is where the camera ray intersects the table plane, not the ball's true `(X, Y)` position. Bounce points are therefore more accurate than flight segments. This is a 2D approximation, not a 3D reconstruction.
+
+---
+
+## 🗂️ Repository Structure
+
+```
+.
+├── Data/                     # demo assets and local videos (large outputs ignored)
+├── ball_detection/           # original YOLO training utilities
+├── config/                   # display and model settings
+├── prepare_dataset/          # download, zip reader, segment split, YOLO builder
+├── SAM/                      # original U-Net table segmentation
+├── scripts/                  # course demo entry scripts
+│   ├── test_yolo.py
+│   ├── test2_demo.py
+│   └── test2_demo_lib/
+├── table_key_points/         # original keypoint model
+├── utils/                    # original tracker and minimap utilities
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 🧩 Original Project
+
+The original Ping-Pong-Vision project includes:
+
+- **Ball detection and tracking** with YOLOv8
+- **Table segmentation** with U-Net
+- **Table keypoint detection** with ResNet50
+- **Top-down tactical view**
+- **Quad-view visualization**
+- **Glowing ball trail effect**
+
+### Architecture
+
+U-Net used for table segmentation in the original project:
+
+![U-Net](Data/unet.png)
+
+### Original Scripts
+
+- `inference.py` — full pipeline (requires all three model weights)
+- `quad_view.py` — four-panel visualization
+- `ball_trail_effect.py` — glowing trail effect
+
+The full original pipeline still requires:
+
+```
+models/best.pt
+SAM/output/table_segmentation_model.pth
+table_key_points/saved_models/best_model.pth
+```
+
+This demo does not train the last two.
+
+---
+
+## ⚠️ Limitations
+
+- Single video and a single fixed camera; validation is from the same video.
+- Only the ball detection model is trained; segmentation and keypoint models are not.
+- Top-down view is a plane homography (`Z = 0`), not true 3D.
+- 31 ball frames are missed in the full video, mostly fast/blurred frames.
+- `Data/` and `dataset/` are ignored by Git; large videos and generated datasets are local only.
+
+---
+
+## 🙏 Acknowledgements
+
+- Original project: [Ping-Pong-Vision](https://github.com/narasimhakarthik2/Ping-Pong-Vision) by Narasimha Karthik
+- OpenTTGames dataset: https://lab.osai.ai/datasets/openttgames/data/
+- [Ultralytics YOLOv8](https://github.com/ultralytics/ultralytics)
 
 ## 📝 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-
-## 📞 Contact
-
-## 📚 Citation
-If you use this project in your research or work, please cite:
-```
-@software{ping_pong_vision,
-  author = {Your Name},
-  title = {Ping Pong Vision},
-  year = {2024},
-  url = {https://github.com/narasimhakarthik2/Ping-Pong-Vision}
-}
-```
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details. The license of the original project and the OpenTTGames dataset terms still apply to their respective parts.
