@@ -1,33 +1,31 @@
-# *.pth
-# *.pt
-ball_detection/ball_detection
-ball_detection/logs
-ball_detection/runs
-ball_detection/models
-table_key_points/annotations
-table_key_points/saved_models
-SAM/dataset
-SAM/output
-/dataset
-/dataset
-/models
-
-# Python
-venv/
+# Python virtual environment
 .venv/
+venv/
+
+# Python caches
 __pycache__/
 *.py[cod]
-.pytest_cache/
 *.egg-info/
+.pytest_cache/
 
 # Editors / local config
 .idea/
 .vscode/
 .env
 
-# Data
-Data/
+# Datasets (raw data & generated YOLO data stay local only)
+dataset/raw/*
+!/dataset/raw/.gitkeep
+dataset/yolo/*
+!/dataset/yolo/.gitkeep
 
-# runs
-runs/**/*.jpg
-runs/**/*.png
+# Model weights & runs
+models/*.pt
+models/*.pth
+models/*.onnx
+runs/
+*.pt
+
+# Demo assets / local outputs
+Data/
+outputs/
