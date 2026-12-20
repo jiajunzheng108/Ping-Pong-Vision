@@ -22,6 +22,14 @@ Metrics per group
     recall50      = hits / n_pos            hit := a detection whose centre is <= --hit-px from GT
     precision_hit = hits / (hits + wrong_localisation + fp_on_negative_frames)
     mean/median/p90 centre error over hits (px), fp_neg (detections on (-1,-1) frames)
+
+Note on (-1,-1) frames
+----------------------
+On OpenTTGames, (-1,-1) means "ball position not annotated in this frame"; inspecting
+game_5 showed most of these frames still contain the ball (short annotation gaps between
+positives: 337/345 neg keys within 3 frames of a positive), so `fp_neg_frames` is NOT a
+reliable false-positive count. Use `precision_pos = hits / (hits + wrong_localisation)`
+for precision; `precision_hit` is kept unchanged so existing eval JSONs stay comparable.
 """
 from __future__ import annotations
 

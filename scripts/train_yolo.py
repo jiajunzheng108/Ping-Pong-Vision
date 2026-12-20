@@ -16,7 +16,7 @@ Key behaviours
 Usage (single fold: 4 train videos, 1 held-out val video):
     python scripts/train_yolo.py --data dataset/yolo/yaml/dataset_fold.yaml \
         --name single_fold --project /content/drive/MyDrive/ppv/runs \
-        --model yolo26s.pt --epochs 20 --patience 10 --imgsz 960 --batch 8 --device 0
+        --model yolo26s.pt --epochs 20 --patience 4 --imgsz 960 --batch 8 --device 0
 
     # or pick the held-out video explicitly (per-video yaml built by build_dataset.py)
     python scripts/train_yolo.py --data dataset/yolo/yaml/dataset_game_5.yaml \
@@ -42,7 +42,8 @@ def parse_args(argv=None):
                    help="run name (default: single_fold; e.g. fold_game_5)")
     # schedule
     p.add_argument("--epochs", type=int, default=20)
-    p.add_argument("--patience", type=int, default=10, help="early-stop patience (epochs w/o improvement)")
+    p.add_argument("--patience", type=int, default=4,
+                   help="early-stop patience (epochs w/o best improvement; default 4: this fine-tune peaks at epoch 1-5)")
     p.add_argument("--imgsz", type=int, default=960)
     p.add_argument("--batch", type=int, default=8)
     p.add_argument("--workers", type=int, default=4)
